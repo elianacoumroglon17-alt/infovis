@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toppings de pizza favoritos</title>
+<style>
+  .viz-root{
+    color-scheme:light;
+    --surface-1:#ffffff; --text-primary:#191919; --text-secondary:#666666; --grid:#e8e8e8;
+    --series-1:#257de0; --series-2:#f47230;
+  }
+  @media (prefers-color-scheme: dark){
+    .viz-root{
+      color-scheme:dark;
+      --surface-1:#191919; --text-primary:#efefef; --text-secondary:#9c9c9c; --grid:#2e2e2e;
+      --series-1:#338ced; --series-2:#e76624;
+    }
+  }
+  body{margin:0;background:var(--surface-1,#fff);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+  .viz-root{background:var(--surface-1);color:var(--text-primary);max-width:820px;margin:0 auto;padding:24px 20px}
+  h1{font-size:20px;margin:0 0 4px}
+  .sub{color:var(--text-secondary);font-size:13px;margin:0 0 16px}
+  .bar{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:12px;font-size:13px}
+  .key{display:flex;align-items:center;gap:6px}
+  .sw{width:10px;height:10px;border-radius:2px}
+  .spacer{flex:1}
+  button{font:inherit;font-size:12px;background:none;color:var(--text-secondary);border:1px solid var(--grid);border-radius:6px;padding:4px 10px;cursor:pointer}
+  button[aria-pressed="true"]{color:var(--text-primary);border-color:var(--text-secondary)}
+  .row{display:grid;grid-template-columns:110px 1fr;align-items:center;gap:10px;padding:3px 0}
+  .lab{font-size:13px;text-align:right}
+  .tot{color:var(--text-secondary);font-size:11px;display:block}
+  .bars{display:flex;flex-direction:column;gap:2px;border-left:1px solid var(--text-secondary);position:relative}
+  .b{height:9px;border-radius:0 4px 4px 0;transition:opacity .15s}
+  .m{background:var(--series-1)} .f{background:var(--series-2)}
+  .row:hover .b{opacity:.45} .row .b:hover{opacity:1}
+  .v{position:absolute;font-size:11px;color:var(--text-secondary);transform:translateY(-1px);pointer-events:none}
+  .axis{display:grid;grid-template-columns:110px 1fr;gap:10px;margin-top:4px}
+  .ticks{position:relative;height:16px;font-size:11px;color:var(--text-secondary)}
+  .ticks span{position:absolute;transform:translateX(-50%)}
+  .grid{position:absolute;inset:0 0 0 110px;pointer-events:none}
+  .chart{position:relative}
+  .gl{position:absolute;top:0;bottom:0;width:1px;background:var(--grid)}
+  #tip{position:fixed;pointer-events:none;background:var(--surface-1);color:var(--text-primary);border:1px solid var(--grid);box-shadow:0 2px 8px rgba(0,0,0,.18);border-radius:6px;padding:6px 10px;font-size:12px;display:none;z-index:9}
+  table{width:100%;border-collapse:collapse;font-size:13px;display:none}
+  th,td{text-align:right;padding:5px 8px;border-bottom:1px solid var(--grid)}
+  th:first-child,td:first-child{text-align:left}
+  .note{color:var(--text-secondary);font-size:12px;margin-top:14px}
+</style>
+</head>
+<body>
+<div class="viz-root">
+  <h1>Toppings de pizza favoritos</h1>
+  <p class="sub">% de personas que lo eligen, por género. Ordenado por total.</p>
+  <div class="bar">
+    <span class="key"><i class="sw m"></i>Hombres</span>
+    <span class="key"><i class="sw f"></i>Mujeres</span>
+    <span class="spacer"></span>
+    <button id="toggle" aria-pressed="false">Ver tabla</button>
+  </div>
+  <div id="chart" class="chart"></div>
+  <table id="table"><thead><tr><th>Topping</th><th>Total</th><th>Hombres</th><th>Mujeres</th></tr></thead><tbody></tbody></table>
+  <p class="note">Pasá el mouse sobre una barra para ver el detalle.</p>
+</div>
+<div id="tip"></div>
+<script>
+const data = [
+ ["Champiñones",65,63,68],["Cebolla",62,62,63],["Jamón",61,66,56],["Morrones",60,63,57],
+ ["Pollo",56,60,52],["Pepperoni",56,66,46],["Tomate",51,49,54],["Panceta",49,56,43],
+ ["Ananá",42,40,44],["Choclo",42,38,46],["Carne",36,47,26],["Aceitunas",33,33,32],
+ ["Ají picante",31,42,22],["Jalapeños",30,39,21],["Espinaca",26,20,32],["Cerdo",25,34,17],
+ ["Atún",22,23,21],["Anchoas",18,21,15],["Otro",11,12,10]
+];
+const MAX = 80, ticks = [0,20,40,60,80];
+const chart = document.getElementById('chart'), tip = document.getElementById('tip');
+let html = '<div class="grid">' + ticks.map(t=>`<div class="gl" style="left:${t/MAX*100}%"></div>`).join('') + '</div>';
+data.forEach(([n,t,m,f],i)=>{
+  html += `<div class="row" data-i="${i}"><div class="lab">${n}<span class="tot">total ${t}%</span></div>
+   <div class="bars">
+     <div class="b m" data-g="Hombres" data-v="${m}" style="width:${m/MAX*100}%"></div>
+     <div class="b f" data-g="Mujeres" data-v="${f}" style="width:${f/MAX*100}%"></div>
+   </div></div>`;
+});
+html += `<div class="axis"><div></div><div class="ticks">${ticks.map(t=>`<span style="left:${t/MAX*100}%">${t}%</span>`).join('')}</div></div>`;
+chart.innerHTML = html;
+chart.querySelectorAll('.b').forEach(b=>{
+  const row = b.closest('.row'), name = data[row.dataset.i][0];
+  b.addEventListener('mousemove',e=>{
+    tip.style.display='block';
+    tip.innerHTML=`<b>${name}</b><br>${b.dataset.g}: ${b.dataset.v}%`;
+    tip.style.left=Math.min(e.clientX+12,innerWidth-150)+'px'; tip.style.top=(e.clientY+12)+'px';
+  });
+  b.addEventListener('mouseleave',()=>tip.style.display='none');
+});
+document.querySelector('#table tbody').innerHTML = data.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}%</td><td>${r[2]}%</td><td>${r[3]}%</td></tr>`).join('');
+const btn = document.getElementById('toggle'), tbl = document.getElementById('table');
+btn.onclick = ()=>{
+  const on = btn.getAttribute('aria-pressed')==='true';
+  btn.setAttribute('aria-pressed', !on); btn.textContent = on ? 'Ver tabla' : 'Ver gráfico';
+  tbl.style.display = on ? 'none' : 'table'; chart.style.display = on ? 'block' : 'none';
+};
+</script>
+</body>
+</html>
